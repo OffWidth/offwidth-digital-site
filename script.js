@@ -8,6 +8,8 @@ if (menuToggle && primaryNav) {
     primaryNav.classList.remove("is-open");
   };
 
+  document.documentElement.classList.add("js-menu");
+
   menuToggle.addEventListener("click", () => {
     const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
     menuToggle.setAttribute("aria-expanded", String(!isOpen));
@@ -16,11 +18,18 @@ if (menuToggle && primaryNav) {
   });
 
   primaryNav.addEventListener("click", (event) => {
-    if (event.target instanceof HTMLAnchorElement) closeMenu();
+    if (event.target instanceof Element && event.target.closest("a")) closeMenu();
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMenu();
+    if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      closeMenu();
+      menuToggle.focus();
+    }
+  });
+
+  window.matchMedia("(min-width: 761px)").addEventListener("change", (event) => {
+    if (event.matches) closeMenu();
   });
 }
 
@@ -31,15 +40,16 @@ if ("IntersectionObserver" in window && !prefersReducedMotion) {
   const revealObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
+        entry.target.classList.remove("is-pending");
         observer.unobserve(entry.target);
       }
     });
   }, { threshold: 0.12 });
 
-  revealItems.forEach((item) => revealObserver.observe(item));
-} else {
-  revealItems.forEach((item) => item.classList.add("is-visible"));
+  revealItems.forEach((item) => {
+    if (item.getBoundingClientRect().top >= window.innerHeight) item.classList.add("is-pending");
+    revealObserver.observe(item);
+  });
 }
 
 const year = document.querySelector("#year");
